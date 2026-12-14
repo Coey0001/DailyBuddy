@@ -530,3 +530,69 @@ button {
         font-size: 10px;
     }
 }
+
+/* Daily Task Cards */
+
+.task-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    border-left: 4px solid transparent;
+    background: #FAF9F6;
+}
+
+.task-card.study {
+    border-left-color: #E7C94F;
+}
+
+.task-card.work {
+    border-left-color: #E5A6B6;
+}
+
+.task-card.personal {
+    border-left-color: #91B4E8;
+}
+
+.task-card.special {
+    border-left-color: #B99ACF;
+}
+
+.task-info h3 {
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.task-info p {
+    font-size: 11px;
+    color: #96909A;
+    margin-top: 4px;
+}
+
+.task-completed {
+    text-decoration: line-through;
+    opacity: 0.55;
+}
+
+.task-actions {
+    display: flex;
+    gap: 7px;
+    flex-shrink: 0;
+}
+
+.task-actions button {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: white;
+    color: #80758A;
+    border: 1px solid #EEEAF0;
+}
+
+.task-actions button:hover {
+    background: #F0EAF5;
+}
+
