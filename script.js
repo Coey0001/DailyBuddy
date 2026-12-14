@@ -1,53 +1,64 @@
 
-/* =====================================
-   DailyBuddy - Calendar & Task Manager
-===================================== */
+/* ==========================================
+   DailyBuddy - Complete JavaScript
+   Calendar + Tasks + Dynamic Categories
+========================================== */
 
-// DOM Elements
-const calendar = document.getElementById("calendar");
-const monthTitle = document.getElementById("month-title");
-const selectedDateTitle = document.getElementById("selected-date");
-const taskList = document.getElementById("task-list");
-const taskProgress = document.getElementById("task-progress");
+const $ = id => document.getElementById(id);
 
-const modal = document.getElementById("task-modal");
-const taskForm = document.getElementById("task-form");
+// DOM
+const calendar = $("calendar");
+const monthTitle = $("month-title");
+const selectedDateTitle = $("selected-date");
+const taskList = $("task-list");
+const taskProgress = $("task-progress");
 
-const todayBtn = document.getElementById("today-btn");
-const addTaskBtn = document.getElementById("add-task-btn");
-const closeModalBtn = document.getElementById("close-modal");
+const taskModal = $("task-modal");
+const taskForm = $("task-form");
 
-const prevMonthBtn = document.getElementById("prev-month");
-const nextMonthBtn = document.getElementById("next-month");
+const categoryModal = $("category-modal");
+const categoryForm = $("category-form");
 
-// Date Settings
+// Default categories
+const defaultCategories = [
+    { id: "study", name: "課業／課程", color: "#FFF1A8" },
+    { id: "work", name: "打工", color: "#F6D5DC" },
+    { id: "personal", name: "個人及社團", color: "#DCE8FF" },
+    { id: "special", name: "特殊活動／多日行程", color: "#E8D5F5" }
+];
+
+// Safe data loading
+function loadData(key, fallback) {
+    try {
+        const saved = localStorage.getItem(key);
+        return saved ? JSON.parse(saved) : fallback;
+    } catch (error) {
+        console.error("Data loading error:", error);
+        return fallback;
+    }
+}
+
+let categories = loadData(
+    "dailybuddy-categories",
+    null
+) || defaultCategories.map(item => ({ ...item }));
+
+let tasks = loadData("dailybuddy-tasks", []);
+
+// Calendar state
 const today = new Date();
 
 let currentYear = today.getFullYear();
 let currentMonth = today.getMonth();
-
 let selectedDate = formatDate(today);
 
-// Category Colors
-const categories = {
-    study: "課業／課程",
-    work: "打工",
-    personal: "個人及社團",
-    special: "特殊活動"
-};
-
-// Load Tasks
-let tasks = JSON.parse(
-    localStorage.getItem("dailybuddy-tasks") || "[]"
-);
-
-// Create edit ID field
 let editingTaskId = null;
+let editingCategoryId = null;
 
 
-// =====================================
-// Date Helpers
-// =====================================
+// ==========================================
+// DATE HELPERS
+// ==========================================
 
 function formatDate(date) {
     const year = date.getFullYear();
@@ -57,15 +68,13 @@ function formatDate(date) {
     return `${year}-${month}-${day}`;
 }
 
-function parseDate(dateString) {
-    const [year, month, day] = dateString.split("-").map(Number);
+function parseDate(value) {
+    const [year, month, day] = value.split("-").map(Number);
     return new Date(year, month - 1, day);
 }
 
-function formatDisplayDate(dateString) {
-    const date = parseDate(dateString);
-
-    return date.toLocaleDateString("zh-TW", {
+function formatDisplayDate(value) {
+    return parseDate(value).toLocaleDateString("zh-TW", {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -80,10 +89,271 @@ function saveTasks() {
     );
 }
 
+function saveCategories() {
+    localStorage.setItem(
+        "dailybuddy-categories",
+        JSON.stringify(categories)
+    );
+}
 
-// =====================================
-// Calendar
-// =====================================
+function getCategory(id) {
+    return categories.find(category => category.id === id);
+}
+
+
+// ==========================================
+// INITIAL DATA MIGRATION
+// ==========================================
+
+// Older tasks did not save their own colors.
+// Save their current category color once.
+let tasksChanged = false;
+
+tasks.forEach(task => {
+
+    if (!task.endDate) {
+        task.endDate = task.date;
+        tasksChanged = true;
+    }
+
+    if (!task.status) {
+        task.status = "pending";
+        tasksChanged = true;
+    }
+
+    if (!task.color) {
+        const category = getCategory(task.category);
+
+        task.color = category
+            ? category.color
+            : "#E8D5F5";
+
+        task.categoryName = category
+            ? category.name
+            : "舊分類";
+
+        tasksChanged = true;
+    }
+
+    if (!task.categoryName) {
+        const category = getCategory(task.category);
+
+        task.categoryName = category
+            ? category.name
+            : "舊分類";
+
+        tasksChanged = true;
+    }
+});
+
+if (tasksChanged) {
+    saveTasks();
+}
+
+saveCategories();
+
+
+// ==========================================
+// CATEGORY MANAGEMENT
+// ==========================================
+
+function renderCategories() {
+
+    const categoryList = $("category-list");
+    const categorySelect = $("task-category");
+
+    categoryList.innerHTML = "";
+    categorySelect.innerHTML = "";
+
+    categories.forEach(category => {
+
+        // Sidebar category
+        const item = document.createElement("div");
+        item.className = "category-item";
+
+        const dot = document.createElement("span");
+        dot.className = "category-dot";
+        dot.style.backgroundColor = category.color;
+
+        const name = document.createElement("span");
+        name.textContent = category.name;
+
+        item.append(dot, name);
+        categoryList.appendChild(item);
+
+        // Task form option
+        const option = document.createElement("option");
+        option.value = category.id;
+        option.textContent = category.name;
+
+        categorySelect.appendChild(option);
+    });
+
+    renderCategorySettings();
+}
+
+
+function renderCategorySettings() {
+
+    const container = $("category-list-settings");
+    container.innerHTML = "";
+
+    if (categories.length === 0) {
+        const message = document.createElement("p");
+        message.className = "category-description";
+        message.textContent = "No categories yet. Add one below!";
+        container.appendChild(message);
+        return;
+    }
+
+    categories.forEach(category => {
+
+        const row = document.createElement("div");
+        row.className = "category-setting-item";
+
+        const dot = document.createElement("span");
+        dot.className = "category-dot";
+        dot.style.backgroundColor = category.color;
+
+        const name = document.createElement("span");
+        name.className = "category-name";
+        name.textContent = category.name;
+
+        // Edit button
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "✎";
+        editButton.title = "Edit category";
+
+        editButton.addEventListener("click", () => {
+
+            editingCategoryId = category.id;
+
+            $("category-name").value = category.name;
+            $("category-color").value = category.color;
+
+            $("category-form-title").textContent =
+                "Edit Category";
+        });
+
+        // Delete button
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "🗑";
+        deleteButton.title = "Delete category";
+
+        deleteButton.addEventListener("click", () => {
+
+            const confirmed = confirm(
+                `確定刪除「${category.name}」分類嗎？\n\n` +
+                "已建立的行程會保留原本顏色及名稱。"
+            );
+
+            if (!confirmed) return;
+
+            categories = categories.filter(
+                item => item.id !== category.id
+            );
+
+            // Keep historical task information.
+            tasks.forEach(task => {
+                if (task.category === category.id) {
+                    task.category = null;
+                }
+            });
+
+            saveCategories();
+            saveTasks();
+
+            renderAll();
+        });
+
+        row.append(dot, name, editButton, deleteButton);
+        container.appendChild(row);
+    });
+}
+
+
+// Open category modal
+function openCategoryModal() {
+
+    editingCategoryId = null;
+    categoryForm.reset();
+
+    $("category-color").value = "#E8D5F5";
+    $("category-form-title").textContent = "Add New Category";
+
+    renderCategorySettings();
+
+    categoryModal.classList.remove("hidden");
+}
+
+$("manage-categories-btn").addEventListener(
+    "click",
+    openCategoryModal
+);
+
+$("close-category-modal").addEventListener("click", () => {
+    categoryModal.classList.add("hidden");
+});
+
+categoryModal.addEventListener("click", event => {
+    if (event.target === categoryModal) {
+        categoryModal.classList.add("hidden");
+    }
+});
+
+
+// Save category
+categoryForm.addEventListener("submit", event => {
+
+    event.preventDefault();
+
+    const name = $("category-name").value.trim();
+    const color = $("category-color").value;
+
+    if (!name) {
+        alert("Please enter a category name.");
+        return;
+    }
+
+    if (editingCategoryId) {
+
+        const category = getCategory(editingCategoryId);
+
+        if (!category) return;
+
+        // Change category settings only.
+        // Historical tasks keep their original colors.
+        category.name = name;
+        category.color = color;
+
+    } else {
+
+        const newCategory = {
+            id: "category-" + Date.now(),
+            name,
+            color
+        };
+
+        categories.push(newCategory);
+    }
+
+    saveCategories();
+
+    editingCategoryId = null;
+    categoryForm.reset();
+
+    $("category-color").value = "#E8D5F5";
+    $("category-form-title").textContent = "Add New Category";
+
+    renderAll();
+});
+
+
+// ==========================================
+// CALENDAR
+// ==========================================
 
 function renderCalendar() {
 
@@ -92,21 +362,31 @@ function renderCalendar() {
     monthTitle.textContent =
         `${currentYear}年 ${currentMonth + 1}月`;
 
-    const weekdays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+    const weekdays = [
+        "SUN", "MON", "TUE", "WED",
+        "THU", "FRI", "SAT"
+    ];
 
     weekdays.forEach(day => {
-        const weekday = document.createElement("div");
-        weekday.className = "weekday";
-        weekday.textContent = day;
-        calendar.appendChild(weekday);
+
+        const element = document.createElement("div");
+        element.className = "weekday";
+        element.textContent = day;
+
+        calendar.appendChild(element);
     });
 
-    const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+    const firstDay = new Date(
+        currentYear, currentMonth, 1
+    ).getDay();
 
-    const daysInMonth =
-        new Date(currentYear, currentMonth + 1, 0).getDate();
+    const daysInMonth = new Date(
+        currentYear, currentMonth + 1, 0
+    ).getDate();
 
-    const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+    const totalCells = Math.ceil(
+        (firstDay + daysInMonth) / 7
+    ) * 7;
 
     for (let i = 0; i < totalCells; i++) {
 
@@ -115,67 +395,75 @@ function renderCalendar() {
         const cell = document.createElement("div");
         cell.className = "calendar-day";
 
-        if (dayNumber > 0 && dayNumber <= daysInMonth) {
-
-            const date = formatDate(
-                new Date(currentYear, currentMonth, dayNumber)
-            );
-
-            cell.dataset.date = date;
-
-            const number = document.createElement("span");
-            number.className = "day-number";
-            number.textContent = dayNumber;
-
-            if (date === formatDate(new Date())) {
-                cell.classList.add("today");
-            }
-
-            if (date === selectedDate) {
-                cell.classList.add("selected");
-            }
-
-            cell.appendChild(number);
-
-            // Display tasks including multi-day events
-            const dailyTasks = tasks.filter(task =>
-                date >= task.date && date <= task.endDate
-            );
-
-            dailyTasks.forEach(task => {
-
-                const event = document.createElement("div");
-
-                event.className =
-                    `calendar-event ${task.category}`;
-
-                if (task.status === "completed") {
-                    event.classList.add("completed");
-                }
-
-                event.textContent =
-                    `${task.status === "completed" ? "✓ " : ""}${task.title}`;
-
-                event.title = task.title;
-
-                cell.appendChild(event);
-            });
-
-            cell.addEventListener("click", () => {
-                selectedDate = date;
-                renderCalendar();
-                renderDailyTasks();
-            });
+        if (dayNumber < 1 || dayNumber > daysInMonth) {
+            calendar.appendChild(cell);
+            continue;
         }
+
+        const date = formatDate(
+            new Date(currentYear, currentMonth, dayNumber)
+        );
+
+        cell.dataset.date = date;
+
+        const number = document.createElement("span");
+        number.className = "day-number";
+        number.textContent = dayNumber;
+
+        if (date === formatDate(new Date())) {
+            cell.classList.add("today");
+        }
+
+        if (date === selectedDate) {
+            cell.classList.add("selected");
+        }
+
+        cell.appendChild(number);
+
+        // Show all tasks covering this date
+        const dailyTasks = tasks.filter(task =>
+            date >= task.date && date <= task.endDate
+        );
+
+        dailyTasks.forEach(task => {
+
+            const event = document.createElement("div");
+            event.className = "calendar-event";
+
+            event.style.setProperty(
+                "--event-color",
+                task.color || "#E8D5F5"
+            );
+
+            event.textContent =
+                (task.status === "completed" ? "✓ " : "") +
+                task.title;
+
+            if (task.status === "completed") {
+                event.classList.add("completed");
+            }
+
+            event.title = task.title;
+
+            cell.appendChild(event);
+        });
+
+        cell.addEventListener("click", () => {
+
+            selectedDate = date;
+
+            renderCalendar();
+            renderDailyTasks();
+        });
 
         calendar.appendChild(cell);
     }
 }
 
 
-// =====================================
-// Daily Task List
-// =====================================
+// ==========================================
+// DAILY TASKS
+// ==========================================
 
 function renderDailyTasks() {
 
@@ -206,16 +494,29 @@ function renderDailyTasks() {
 
         const empty = document.createElement("div");
         empty.className = "empty-state";
-        empty.innerHTML = "<span>🌼</span><p>No tasks yet. Enjoy your free time!</p>";
 
+        const icon = document.createElement("span");
+        icon.textContent = "🌼";
+
+        const message = document.createElement("p");
+        message.textContent =
+            "No tasks yet. Enjoy your free time!";
+
+        empty.append(icon, message);
         taskList.appendChild(empty);
+
         return;
     }
 
     dailyTasks.forEach(task => {
 
         const card = document.createElement("div");
-        card.className = `task-card ${task.category}`;
+        card.className = "task-card";
+
+        card.style.setProperty(
+            "--task-color",
+            task.color || "#E8D5F5"
+        );
 
         const info = document.createElement("div");
         info.className = "task-info";
@@ -229,37 +530,46 @@ function renderDailyTasks() {
 
         const time = document.createElement("p");
 
-        const timeText = task.startTime
+        time.textContent = task.startTime
             ? `${task.startTime}${task.endTime ? " - " + task.endTime : ""}`
             : "No specific time";
 
-        const durationText = task.date !== task.endDate
-            ? ` · ${task.date} 至 ${task.endDate}`
-            : "";
+        const categoryText = document.createElement("p");
+        categoryText.textContent =
+            task.categoryName || "舊分類";
 
-        time.textContent = timeText + durationText;
+        info.append(title, time, categoryText);
 
-        info.appendChild(title);
-        info.appendChild(time);
+        if (task.date !== task.endDate) {
+
+            const range = document.createElement("p");
+            range.textContent =
+                `${task.date} 至 ${task.endDate}`;
+
+            info.appendChild(range);
+        }
 
         if (task.notes) {
+
             const notes = document.createElement("p");
             notes.textContent = task.notes;
+
             info.appendChild(notes);
         }
 
         const actions = document.createElement("div");
         actions.className = "task-actions";
 
-        const statusBtn = document.createElement("button");
+        // Status button
+        const statusButton = document.createElement("button");
 
-        statusBtn.textContent =
+        statusButton.textContent =
             task.status === "completed" ? "✓" :
             task.status === "unfinished" ? "✕" : "○";
 
-        statusBtn.title = "切換完成狀態";
+        statusButton.title = "Change task status";
 
-        statusBtn.addEventListener("click", () => {
+        statusButton.addEventListener("click", () => {
 
             if (task.status === "pending") {
                 task.status = "completed";
@@ -273,28 +583,38 @@ function renderDailyTasks() {
             renderAll();
         });
 
-        const editBtn = document.createElement("button");
-        editBtn.textContent = "✎";
-        editBtn.title = "編輯";
+        // Edit button
+        const editButton = document.createElement("button");
+        editButton.textContent = "✎";
+        editButton.title = "Edit task";
 
-        editBtn.addEventListener("click", () => {
+        editButton.addEventListener("click", () => {
             openEditModal(task);
         });
 
-        const deleteBtn = document.createElement("button");
-        deleteBtn.textContent = "🗑";
-        deleteBtn.title = "刪除";
+        // Delete button
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "🗑";
+        deleteButton.title = "Delete task";
 
-        deleteBtn.addEventListener("click", () => {
+        deleteButton.addEventListener("click", () => {
 
-            if (confirm("確定要刪除這項行程嗎？")) {
-                tasks = tasks.filter(item => item.id !== task.id);
+            if (confirm("確定刪除這項行程嗎？")) {
+
+                tasks = tasks.filter(
+                    item => item.id !== task.id
+                );
+
                 saveTasks();
                 renderAll();
             }
         });
 
-        actions.append(statusBtn, editBtn, deleteBtn);
+        actions.append(
+            statusButton,
+            editButton,
+            deleteButton
+        );
 
         card.append(info, actions);
         taskList.appendChild(card);
@@ -302,9 +622,9 @@ function renderDailyTasks() {
 }
 
 
-// =====================================
-// Add / Edit Task
-// =====================================
+// ==========================================
+// ADD / EDIT TASK
+// ==========================================
 
 function openAddModal() {
 
@@ -312,51 +632,74 @@ function openAddModal() {
 
     taskForm.reset();
 
-    document.getElementById("task-date").value =
-        selectedDate;
+    $("task-date").value = selectedDate;
+    $("task-end-date").value = selectedDate;
 
-    document.getElementById("task-end-date").value =
-        selectedDate;
+    const categorySelect = $("task-category");
 
-    document.querySelector(".modal-header h2").textContent =
-        "Add New Task";
+    categorySelect.disabled = categories.length === 0;
 
-    modal.classList.remove("hidden");
+    $("task-modal")
+        .querySelector(".modal-header h2")
+        .textContent = "Add New Task";
+
+    taskModal.classList.remove("hidden");
 }
+
 
 function openEditModal(task) {
 
     editingTaskId = task.id;
 
-    document.getElementById("task-title").value = task.title;
-    document.getElementById("task-date").value = task.date;
-    document.getElementById("task-end-date").value = task.endDate;
-    document.getElementById("task-start").value = task.startTime || "";
-    document.getElementById("task-end").value = task.endTime || "";
-    document.getElementById("task-category").value = task.category;
-    document.getElementById("task-notes").value = task.notes || "";
+    $("task-title").value = task.title;
+    $("task-date").value = task.date;
+    $("task-end-date").value = task.endDate;
+    $("task-start").value = task.startTime || "";
+    $("task-end").value = task.endTime || "";
+    $("task-notes").value = task.notes || "";
 
-    document.querySelector(".modal-header h2").textContent =
-        "Edit Task";
+    const categorySelect = $("task-category");
 
-    modal.classList.remove("hidden");
+    categorySelect.disabled = categories.length === 0;
+
+    // Preserve old category if it has been deleted.
+    const existingOption = Array.from(
+        categorySelect.options
+    ).some(option => option.value === task.category);
+
+    if (existingOption) {
+        categorySelect.value = task.category;
+    } else {
+        categorySelect.value = "";
+    }
+
+    $("task-modal")
+        .querySelector(".modal-header h2")
+        .textContent = "Edit Task";
+
+    taskModal.classList.remove("hidden");
 }
 
-function closeModal() {
-    modal.classList.add("hidden");
+
+function closeTaskModal() {
+    taskModal.classList.add("hidden");
 }
 
-taskForm.addEventListener("submit", function(event) {
+
+// Submit task form
+taskForm.addEventListener("submit", event => {
 
     event.preventDefault();
 
-    const title = document.getElementById("task-title").value.trim();
-    const date = document.getElementById("task-date").value;
-    const endDate = document.getElementById("task-end-date").value;
-    const startTime = document.getElementById("task-start").value;
-    const endTime = document.getElementById("task-end").value;
-    const category = document.getElementById("task-category").value;
-    const notes = document.getElementById("task-notes").value.trim();
+    const title = $("task-title").value.trim();
+    const date = $("task-date").value;
+    const endDate = $("task-end-date").value;
+
+    const startTime = $("task-start").value;
+    const endTime = $("task-end").value;
+
+    const categoryId = $("task-category").value;
+    const notes = $("task-notes").value.trim();
 
     if (!title || !date || !endDate) {
         alert("請填寫事項名稱及日期！");
@@ -368,36 +711,71 @@ taskForm.addEventListener("submit", function(event) {
         return;
     }
 
-    if (startTime && endTime && endDate === date && endTime < startTime) {
+    if (
+        startTime &&
+        endTime &&
+        date === endDate &&
+        endTime < startTime
+    ) {
         alert("結束時間不能早於開始時間！");
+        return;
+    }
+
+    const selectedCategory = getCategory(categoryId);
+
+    if (categories.length === 0 && !editingTaskId) {
+        alert("請先建立至少一個分類！");
+        return;
+    }
+
+    if (!editingTaskId && !selectedCategory) {
+        alert("請選擇一個有效分類！");
         return;
     }
 
     if (editingTaskId) {
 
-        const task = tasks.find(item => item.id === editingTaskId);
+        const task = tasks.find(
+            item => item.id === editingTaskId
+        );
 
-        Object.assign(task, {
-            title,
-            date,
-            endDate,
-            startTime,
-            endTime,
-            category,
-            notes
-        });
+        if (!task) return;
+
+        task.title = title;
+        task.date = date;
+        task.endDate = endDate;
+        task.startTime = startTime;
+        task.endTime = endTime;
+        task.notes = notes;
+
+        // Only change color when user selects a valid new category.
+        // If the old category was deleted, retain its original color.
+        if (selectedCategory) {
+
+            task.category = selectedCategory.id;
+            task.categoryName = selectedCategory.name;
+            task.color = selectedCategory.color;
+        }
 
     } else {
 
         tasks.push({
+
             id: Date.now().toString(),
+
             title,
             date,
             endDate,
+
             startTime,
             endTime,
-            category,
+
+            category: selectedCategory.id,
+            categoryName: selectedCategory.name,
+            color: selectedCategory.color,
+
             notes,
+
             status: "pending"
         });
     }
@@ -405,19 +783,23 @@ taskForm.addEventListener("submit", function(event) {
     saveTasks();
 
     selectedDate = date;
-    currentYear = parseDate(date).getFullYear();
-    currentMonth = parseDate(date).getMonth();
 
-    closeModal();
+    const selected = parseDate(date);
+
+    currentYear = selected.getFullYear();
+    currentMonth = selected.getMonth();
+
+    closeTaskModal();
+
     renderAll();
 });
 
 
-// =====================================
-// Navigation
-// =====================================
+// ==========================================
+// NAVIGATION
+// ==========================================
 
-prevMonthBtn.addEventListener("click", () => {
+$("prev-month").addEventListener("click", () => {
 
     currentMonth--;
 
@@ -429,7 +811,8 @@ prevMonthBtn.addEventListener("click", () => {
     renderCalendar();
 });
 
-nextMonthBtn.addEventListener("click", () => {
+
+$("next-month").addEventListener("click", () => {
 
     currentMonth++;
 
@@ -441,36 +824,51 @@ nextMonthBtn.addEventListener("click", () => {
     renderCalendar();
 });
 
-todayBtn.addEventListener("click", () => {
+
+$("today-btn").addEventListener("click", () => {
 
     const now = new Date();
 
     currentYear = now.getFullYear();
     currentMonth = now.getMonth();
+
     selectedDate = formatDate(now);
 
     renderAll();
 });
 
-addTaskBtn.addEventListener("click", openAddModal);
 
-closeModalBtn.addEventListener("click", closeModal);
+// ==========================================
+// MODAL EVENTS
+// ==========================================
 
-modal.addEventListener("click", event => {
-    if (event.target === modal) {
-        closeModal();
+$("add-task-btn").addEventListener(
+    "click",
+    openAddModal
+);
+
+$("close-modal").addEventListener(
+    "click",
+    closeTaskModal
+);
+
+taskModal.addEventListener("click", event => {
+
+    if (event.target === taskModal) {
+        closeTaskModal();
     }
 });
 
 
-// =====================================
-// Render All
-// =====================================
+// ==========================================
+// INITIAL RENDER
+// ==========================================
 
 function renderAll() {
+
+    renderCategories();
     renderCalendar();
     renderDailyTasks();
 }
 
-// Initial Render
 renderAll();
