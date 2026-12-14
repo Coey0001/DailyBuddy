@@ -1,7 +1,7 @@
 
-/* =========================
-   DailyBuddy - Main Styles
-========================= */
+/* =====================================
+   DailyBuddy - Complete Style Sheet
+===================================== */
 
 :root {
     --background: #FAF9F6;
@@ -9,12 +9,6 @@
     --text: #38343B;
     --muted: #96909A;
     --primary: #9B82B5;
-
-    --study: #FFF1A8;
-    --work: #F6D5DC;
-    --personal: #DCE8FF;
-    --special: #E8D5F5;
-
     --border: #EEEAF0;
     --shadow: 0 4px 18px rgba(70, 55, 80, 0.06);
 }
@@ -32,16 +26,23 @@ body {
     min-height: 100vh;
 }
 
-/* Header */
+button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+}
+
+/* HEADER */
 
 .header {
-    height: 85px;
-    padding: 0 5%;
+    min-height: 85px;
+    padding: 12px 5%;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 15px;
 }
 
 .brand {
@@ -54,7 +55,7 @@ body {
     width: 44px;
     height: 44px;
     border-radius: 14px;
-    background: var(--special);
+    background: #E8D5F5;
     display: grid;
     place-items: center;
     font-size: 25px;
@@ -63,7 +64,6 @@ body {
 
 .brand h1 {
     font-size: 23px;
-    letter-spacing: -0.5px;
 }
 
 .brand p {
@@ -75,12 +75,6 @@ body {
 .header-actions {
     display: flex;
     gap: 12px;
-}
-
-button {
-    font-family: inherit;
-    cursor: pointer;
-    border: none;
 }
 
 #today-btn,
@@ -95,12 +89,13 @@ button {
     color: var(--text);
 }
 
-#add-task-btn {
+#add-task-btn,
+.submit-btn {
     background: var(--primary);
     color: white;
 }
 
-/* Main Layout */
+/* MAIN LAYOUT */
 
 .app-container {
     max-width: 1500px;
@@ -110,8 +105,6 @@ button {
     grid-template-columns: 220px minmax(0, 1fr);
     gap: 35px;
 }
-
-/* Sidebar */
 
 .sidebar {
     display: flex;
@@ -140,10 +133,42 @@ button {
     font-size: 14px;
 }
 
+.nav-item:hover,
 .nav-item.active {
     background: #F0EAF5;
     color: #80669C;
+}
+
+.nav-item.active {
     font-weight: bold;
+}
+
+/* CATEGORY LIST */
+
+.category-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 17px;
+}
+
+.category-heading h3 {
+    margin-bottom: 0;
+}
+
+#manage-categories-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: #F0EAF5;
+    color: #80669C;
+    font-size: 19px;
+    transition: 0.2s;
+}
+
+#manage-categories-btn:hover {
+    background: #E8D5F5;
+    transform: scale(1.05);
 }
 
 .category-item {
@@ -158,12 +183,8 @@ button {
     width: 12px;
     height: 12px;
     border-radius: 4px;
+    flex-shrink: 0;
 }
-
-.study { background: var(--study); }
-.work { background: var(--work); }
-.personal { background: var(--personal); }
-.special { background: var(--special); }
 
 .sidebar-note {
     background: #F0EAF5;
@@ -187,7 +208,7 @@ button {
     line-height: 1.6;
 }
 
-/* Main Content */
+/* MAIN CONTENT */
 
 .main-content {
     min-width: 0;
@@ -215,7 +236,7 @@ button {
     color: var(--muted);
 }
 
-/* Calendar */
+/* CALENDAR */
 
 .calendar-section,
 .tasks-section,
@@ -233,6 +254,7 @@ button {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
     margin-bottom: 23px;
 }
 
@@ -258,6 +280,10 @@ button {
     border-radius: 9px;
     background: #F4F1F6;
     color: var(--text);
+}
+
+.calendar-controls button:hover {
+    background: #E8D5F5;
 }
 
 .calendar-grid {
@@ -296,11 +322,6 @@ button {
     background: #F5F0F9;
 }
 
-.calendar-day.today .day-number {
-    background: var(--primary);
-    color: white;
-}
-
 .day-number {
     display: inline-grid;
     place-items: center;
@@ -308,6 +329,11 @@ button {
     height: 25px;
     border-radius: 50%;
     font-size: 12px;
+}
+
+.calendar-day.today .day-number {
+    background: var(--primary);
+    color: white;
 }
 
 .calendar-event {
@@ -318,19 +344,16 @@ button {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+    background: var(--event-color, #E8D5F5);
+    color: #514957;
 }
-
-.calendar-event.study { background: var(--study); }
-.calendar-event.work { background: var(--work); }
-.calendar-event.personal { background: var(--personal); }
-.calendar-event.special { background: var(--special); }
 
 .calendar-event.completed {
     text-decoration: line-through;
     opacity: 0.6;
 }
 
-/* Daily Tasks */
+/* DAILY TASKS */
 
 .section-heading > span {
     font-size: 11px;
@@ -352,7 +375,63 @@ button {
     margin-top: 10px;
 }
 
-/* AI Section */
+.task-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    border-left: 4px solid var(--task-color, #E8D5F5);
+    background: color-mix(
+        in srgb,
+        var(--task-color, #E8D5F5) 18%,
+        white
+    );
+}
+
+.task-info {
+    min-width: 0;
+}
+
+.task-info h3 {
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.task-info p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+}
+
+.task-completed {
+    text-decoration: line-through;
+    opacity: 0.55;
+}
+
+.task-actions {
+    display: flex;
+    gap: 7px;
+    flex-shrink: 0;
+}
+
+.task-actions button {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: white;
+    color: #80758A;
+    border: 1px solid var(--border);
+}
+
+.task-actions button:hover {
+    background: #F0EAF5;
+}
+
+/* AI SECTION */
 
 .ai-section {
     background: linear-gradient(135deg, #F5EFF9, #FFF9F7);
@@ -399,7 +478,7 @@ button {
     font-size: 12px;
 }
 
-/* Modal */
+/* MODALS */
 
 .modal {
     position: fixed;
@@ -424,12 +503,18 @@ button {
     overflow-y: auto;
     padding: 28px;
     border-radius: 18px;
+    box-shadow: 0 10px 40px rgba(40, 30, 45, 0.15);
 }
 
 .modal-header {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 22px;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.modal-header h2 {
+    font-size: 20px;
 }
 
 .modal-header button {
@@ -438,13 +523,19 @@ button {
     color: var(--muted);
 }
 
-#task-form {
+.modal-header button:hover {
+    color: var(--text);
+}
+
+#task-form,
+#category-form {
     display: flex;
     flex-direction: column;
     gap: 10px;
 }
 
-#task-form label {
+#task-form label,
+#category-form label {
     font-size: 12px;
     font-weight: bold;
     margin-top: 5px;
@@ -452,7 +543,8 @@ button {
 
 #task-form input,
 #task-form select,
-#task-form textarea {
+#task-form textarea,
+#category-form input:not([type="color"]) {
     width: 100%;
     padding: 11px;
     border: 1px solid var(--border);
@@ -461,20 +553,89 @@ button {
     font-size: 13px;
 }
 
+#task-form input:focus,
+#task-form select:focus,
+#task-form textarea:focus,
+#category-form input:focus {
+    outline: 2px solid #E8D5F5;
+    border-color: var(--primary);
+}
+
 #task-form textarea {
     min-height: 75px;
     resize: vertical;
 }
 
 .submit-btn {
-    background: var(--primary);
-    color: white;
     padding: 13px;
     border-radius: 9px;
     margin-top: 12px;
+    font-size: 13px;
 }
 
-/* Responsive */
+.submit-btn:hover {
+    opacity: 0.9;
+}
+
+.category-description {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 12px;
+    line-height: 1.6;
+}
+
+#category-list-settings {
+    margin-bottom: 20px;
+}
+
+.category-setting-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.category-setting-item .category-name {
+    flex: 1;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.category-setting-item button {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 7px;
+    background: #F5F1F7;
+    color: #80669C;
+}
+
+.category-setting-item button:hover {
+    background: #E8D5F5;
+}
+
+#category-form-title {
+    font-size: 15px;
+    margin: 18px 0 12px;
+}
+
+#category-color {
+    height: 42px;
+    width: 100%;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+    background: white;
+}
+
+#category-modal hr {
+    border: none;
+    border-top: 1px solid var(--border);
+}
+
+/* RESPONSIVE */
 
 @media (max-width: 850px) {
     .app-container {
@@ -498,7 +659,7 @@ button {
 @media (max-width: 500px) {
     .header {
         padding: 0 15px;
-        height: 75px;
+        min-height: 75px;
     }
 
     .brand h1 {
@@ -507,6 +668,12 @@ button {
 
     .brand p {
         display: none;
+    }
+
+    #today-btn,
+    #add-task-btn {
+        padding: 10px;
+        font-size: 11px;
     }
 
     .app-container {
@@ -529,70 +696,13 @@ button {
         height: 20px;
         font-size: 10px;
     }
+
+    .calendar-event {
+        font-size: 8px;
+        padding: 3px;
+    }
+
+    .modal-content {
+        padding: 20px;
+    }
 }
-
-/* Daily Task Cards */
-
-.task-card {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 14px;
-    margin-bottom: 10px;
-    border-radius: 10px;
-    border-left: 4px solid transparent;
-    background: #FAF9F6;
-}
-
-.task-card.study {
-    border-left-color: #E7C94F;
-}
-
-.task-card.work {
-    border-left-color: #E5A6B6;
-}
-
-.task-card.personal {
-    border-left-color: #91B4E8;
-}
-
-.task-card.special {
-    border-left-color: #B99ACF;
-}
-
-.task-info h3 {
-    font-size: 14px;
-    margin-bottom: 5px;
-}
-
-.task-info p {
-    font-size: 11px;
-    color: #96909A;
-    margin-top: 4px;
-}
-
-.task-completed {
-    text-decoration: line-through;
-    opacity: 0.55;
-}
-
-.task-actions {
-    display: flex;
-    gap: 7px;
-    flex-shrink: 0;
-}
-
-.task-actions button {
-    width: 30px;
-    height: 30px;
-    border-radius: 7px;
-    background: white;
-    color: #80758A;
-    border: 1px solid #EEEAF0;
-}
-
-.task-actions button:hover {
-    background: #F0EAF5;
-}
-
