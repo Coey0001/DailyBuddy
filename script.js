@@ -910,19 +910,25 @@ analyzeBtn.addEventListener("click", async () => {
             throw new Error(data.error || "AI analysis failed.");
         }
 
-        aiSuggestion.innerHTML = `
-            <div class="ai-result">
-                <h3>✨ Your DailyBuddy Analysis</h3>
-                <div class="ai-result-content">
-                    ${data.analysis
-                        .replace(/&/g, "&amp;")
-                        .replace(/</g, "&lt;")
-                        .replace(/>/g, "&gt;")
-                        .replace(/\n/g, "<br>")
-                    }
-                </div>
-            </div>
-        `;
+function formatAIText(text) {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    .replace(/^### (.*)$/gm, "<h4>$1</h4>")
+    .replace(/^## (.*)$/gm, "<h3>$1</h3>")
+    .replace(/\n/g, "<br>");
+}
+
+aiSuggestion.innerHTML = `
+  <div class="ai-result">
+    <h3>✨ Your DailyBuddy Analysis</h3>
+    <div class="ai-result-content">
+      ${formatAIText(data.analysis)}
+    </div>
+  </div>
+`;
 
     } catch (error) {
         console.error("DailyBuddy AI Error:", error);
