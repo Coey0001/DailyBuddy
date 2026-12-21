@@ -873,10 +873,68 @@ function renderAll() {
 
 renderAll();
 
-function renderAll() {
-    renderCategories();
-    renderCalendar();
-    renderDailyTasks();
-}
+// ==========================================
+// DAILYBUDDY AI - GROQ INTEGRATION
+// ==========================================
 
-renderAll();
+const analyzeBtn = $("analyze-btn");
+const aiSuggestion = $("ai-suggestion");
+
+analyzeBtn.addEventListener("click", async () => {
+    if (!tasks || tasks.length === 0) {
+        aiSuggestion.innerHTML = "<p>目前還沒有行程，先新增一些任務吧！</p>";
+        return;
+    }
+
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = "AI is thinking... ✨";
+    aiSuggestion.innerHTML = "<p>DailyBuddy正在分析你的行程，請稍候...</p>";
+
+    try {
+        const response = await fetch(
+            "https://dailybuddy-ai.113305024.workers.dev/analyze",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    tasks: tasks
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "AI analysis failed.");
+        }
+
+        aiSuggestion.innerHTML = `
+            <div class="ai-result">
+                <h3>✨ Your DailyBuddy Analysis</h3>
+                <div class="ai-result-content">
+                    ${data.analysis
+                        .replace(/&/g, "&amp;")
+                        .replace(/</g, "&lt;")
+                        .replace(/>/g, "&gt;")
+                        .replace(/\n/g, "<br>")
+                    }
+                </div>
+            </div>
+        `;
+
+    } catch (error) {
+        console.error("DailyBuddy AI Error:", error);
+
+        aiSuggestion.innerHTML = `
+            <p>抱歉，AI暫時無法分析你的行程。</p>
+            <p>${error.message}</p>
+        `;
+
+    } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "Analyze My Schedule ✨";
+    }
+});
+
