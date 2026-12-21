@@ -872,3 +872,11 @@ function renderAll() {
 }
 
 renderAll();
+
+function renderAll() {
+    renderCategories();
+    renderCalendar();
+    renderDailyTasks();
+}
+
+renderAll();
